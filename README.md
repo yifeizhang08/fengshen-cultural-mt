@@ -21,15 +21,15 @@ sent to an external API.
 
 ## Data
 
-The corpus data is **not included** in this repository. The Chinese original is in the public domain;
-the English translation (Gu Zhizhong, *Creation of the Gods*) may be under copyright and is not
-redistributed. The sentence alignment and glossary were compiled by the author and four classmates (2022-2024).
+The data is included in this **private** repository for the author's own use. The English
+translation may be under copyright: do not make this repository public or share it without first
+removing `data/`.
 
 - Chinese original: public domain.
 - English translation: Gu Zhizhong, *Creation of the Gods* (Library of Chinese Classics). It may
   still be under copyright, so it is used only for non-commercial research and is not redistributed.
 - Sentence alignment and glossary (1,130 proper nouns): compiled manually by the author and four
-  classmates during an undergraduate research project (2022-2024).
+  classmates during an undergraduate research project (2022).
 
 ```
 data/
@@ -81,6 +81,7 @@ Every model step resumes from its cache, so interrupted jobs can simply be resub
 - Stratification: quotas balanced across 8 term categories, one instance per term, at least 20 per
   category where enough candidates exist (relaxed top-up in `03c_supplement.py`).
 - Context: the 2 sentences before and after each target sentence.
+- 27 of 146 instances (18%) are the term's first mention; median occurrence rank 6.
 - Random seed: 42.
 - Final sample: 146 instances.
 
@@ -101,6 +102,7 @@ Translation task (RQ2/RQ3): the full sentence is translated; scoring focuses on 
 |---|---|
 | Baseline | none |
 | Context | surrounding Chinese sentences (k = 2) |
+| First mention | passage where the term first appears (two sentences on each side) |
 | Knowledge | verified cultural explanation of the term (contains no reference English rendering) |
 | Context + Knowledge | both |
 
@@ -119,24 +121,41 @@ Full tables: `results/results.xlsx` (aggregated scores only; written by `07_anal
 **Judge reliability** (40 outputs): exact agreement 0.70, quadratic-weighted κ = 0.76
 (explanations 0.50 / 0.66, the judge being stricter; translations 0.90 / 0.46).
 
-**RQ1 – explanation accuracy (0–2) and hallucination rate**
+**RQ1 – explanation accuracy (0–2)**
 
-| Model | Accuracy: sentence | Accuracy: + context | Hallucination: sentence | Hallucination: + context |
-|---|---|---|---|---|
-| Qwen3.6-27B | 0.77 | 1.06 | 69% | 58% |
-| Gemma-4-31B-it | 0.88 | 1.12 | 51% | 47% |
-| Mistral-Small-3.2-24B | 0.64 | 0.91 | 75% | 60% |
+| Model | Sentence | + Local context | + First mention |
+|---|---|---|---|
+| Qwen3.6-27B | 0.77 | 1.06 | 1.16 |
+| Gemma-4-31B-it | 0.88 | 1.12 | 1.18 |
+| Mistral-Small-3.2-24B | 0.64 | 0.91 | 1.03 |
+
+Hallucination rate falls from 51–75% (sentence) to 47–60% (local context) and 39–50% (first mention).
 
 **RQ2/RQ3 – term accuracy in translation (0–2)**
 
-| Model | Baseline | Context | Knowledge | Context + Knowledge |
-|---|---|---|---|---|
-| Qwen3.6-27B | 1.89 | 1.85 | 1.90 | 1.92 |
-| Gemma-4-31B-it | 1.86 | 1.88 | 1.95* | 1.95** |
-| Mistral-Small-3.2-24B | 1.59 | 1.60 | 1.86**† | 1.77**† |
+| Model | Baseline | Context | First mention | Knowledge | Context + Knowledge |
+|---|---|---|---|---|---|
+| Qwen3.6-27B | 1.89 | 1.85 | 1.88 | 1.90 | 1.92 |
+| Gemma-4-31B-it | 1.86 | 1.88 | 1.93* | 1.95* | 1.95** |
+| Mistral-Small-3.2-24B | 1.59 | 1.60 | 1.66 | 1.86**† | 1.77**† |
 
 Paired permutation test against Baseline: \* p < .05, \*\* p < .01; † significant after Bonferroni
-correction (9 comparisons). RefMatch (15–22%) and chrF++ (≈30) hardly differ across conditions.
+correction (12 comparisons). RefMatch (14–23%) and chrF++ (≈30) hardly differ across conditions.
+
+**Main observations**
+
+- Models explain the terms poorly (about 1/2) and often invent facts. Context helps a little;
+  the passage where the term first appears helps slightly more, but differences from local context
+  are not significant.
+- For translation, local context does not help: 130 of 146 instances (89%) have an uninformative context.
+  The first-mention passage gives small, mostly non-significant gains. An explicit explanation helps most,
+  especially for the weakest model and for opaque terms (+0.23 vs +0.05 for transparent terms).
+- Understanding and translating are largely dissociated. With local context, about 80% of term translations
+  are correct whether the model's explanation was wrong (79%) or correct (81%). With the first-mention passage,
+  a weak link appears (72% vs 87–89%). Literal translation (≈40%) is the main strategy.
+
+**Limitations**: judge checked by another LLM rather than humans; both context conditions use two sentences
+on each side; explanations include pinyin, which may encourage transliteration; some subgroups are small.
 
 ## Repository structure
 
@@ -148,5 +167,5 @@ correction (9 comparisons). RefMatch (15–22%) and chrF++ (≈30) hardly differ
 ├── cluster/      # Blanca batch scripts and setup notes
 ├── resources/    # auxiliary lists (person_list.txt)
 ├── results/      # aggregated result tables only
-└── data/         # not included; see Data
+└── data/         # tracked in this private repo; remove before any public release
 ```
