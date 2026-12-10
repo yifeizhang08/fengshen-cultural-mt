@@ -56,9 +56,31 @@ KNOWLEDGE = """
 Note for the translator on a term in the sentence:
 {term}: {explanation}"""
 
+# Added later: "first_mention" gives the passage where the term first appears in the novel
+# (column first_mention_zh, from 03b) instead of the local context. Finished outputs of the
+# other conditions are cached and skipped, so only the new condition is run.
+EXPLAIN_FIRST = """The following passages come from the Ming-dynasty novel 封神演义 (Creation of the Gods).
+
+Passage where the term first appears in the novel (first mention marked with 【】):
+{first}
+
+Sentence of interest:
+{zh}
+
+Term: {term}
+Category: {category}
+
+In at most 70 words of English, explain what {term} refers to in the sentence of interest: what it is, who it belongs to or is associated with in the novel, and any relevant cultural, religious or historical background. Output only the explanation."""
+
+FIRST_BLOCK = """Earlier passage where {term} first appears in the novel (for reference only, do not translate; first mention marked with 【】):
+{first}
+
+Sentence to translate:
+{zh}"""
+
 CONDITIONS = {
-    "explain": ["baseline", "context"],
-    "translate": ["baseline", "context", "knowledge", "context_knowledge"],
+    "explain": ["baseline", "context", "first_mention"],
+    "translate": ["baseline", "context", "knowledge", "context_knowledge", "first_mention"],
 }
 
 
@@ -67,7 +89,23 @@ def g(r, name):
     return "" if pd.isna(v) else str(v)
 
 
+def first_passage(r):
+    """First-mention passage; if this instance IS the first mention (or the column is empty),
+    the local passage around the target sentence is the first-mention context."""
+    first = g(r, "first_mention_zh")
+    if not first or g(r, "first_sent_id") == g(r, "sent_id"):
+        first = f"{g(r, 'context_before')}【{g(r, 'zh')}】{g(r, 'context_after')}"
+    return first
+
+
 def build_prompt(r, task, cond):
+    if cond == "first_mention":
+        cat = CATEGORY_EN.get(r.category, r.category)
+        if task == "explain":
+            return EXPLAIN_FIRST.format(first=first_passage(r), zh=g(r, "zh"),
+                                        term=r.zh_term, category=cat)
+        text = FIRST_BLOCK.format(term=r.zh_term, first=first_passage(r), zh=g(r, "zh"))
+        return TRANSLATE.format(target="sentence below", text=text, knowledge="")
     use_ctx = cond in ("context", "context_knowledge")
     if use_ctx:
         passage = f"{g(r, 'context_before')}【{g(r, 'zh')}】{g(r, 'context_after')}"
@@ -127,6 +165,8 @@ def main():
     if not args.model:
         ap.error("--model is required")
 
+    if "first_mention_zh" not in s.columns:
+        raise SystemExit("sample.xlsx has no first_mention_zh column: run src/03b_add_occurrence_info.py first")
     missing = s[s["explanation_final"].fillna("") == ""]
     if "translate" in tasks and len(missing):
         raise SystemExit(f"{len(missing)} instances have no explanation_final: finish step 4 first")

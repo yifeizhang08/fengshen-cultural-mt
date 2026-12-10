@@ -20,7 +20,7 @@ import random
 
 import pandas as pd
 
-COND_ORDER = ["baseline", "context", "knowledge", "context_knowledge"]
+COND_ORDER = ["baseline", "context", "knowledge", "context_knowledge", "first_mention"]
 METRICS = {"j_accuracy": "term accuracy (0-2)", "ref_match": "uses reference rendering",
            "chrf": "chrF++", "j_hallucination": "hallucination rate"}
 
@@ -135,6 +135,12 @@ def cmd_tables(args):
     # T1: RQ1 understanding
     sheets["RQ1_explain"] = (ex.groupby(["model", "condition"])[["j_accuracy", "j_hallucination"]]
                              .mean().round(2).unstack("condition"))
+    # understanding vs application with first-mention context as well
+    e2 = ex[ex.condition == "first_mention"][["id", "model", "j_accuracy"]].rename(columns={"j_accuracy": "explain_acc"})
+    t2_ = tr[tr.condition == "first_mention"][["id", "model", "j_accuracy"]].rename(columns={"j_accuracy": "translate_acc"})
+    if len(e2) and len(t2_):
+        m2 = e2.merge(t2_, on=["id", "model"])
+        sheets["understand_vs_apply_first"] = pd.crosstab(m2["explain_acc"], m2["translate_acc"])
 
     # T2: RQ2/RQ3 translation by condition
     t2 = tr.groupby(["model", "condition"])[["j_accuracy", "ref_match", "chrf"]].mean().round(2)
@@ -155,6 +161,20 @@ def cmd_tables(args):
                              "diff": round((p[c] - p["baseline"]).mean(), 2),
                              "p (paired permutation)": round(paired_test(p["baseline"], p[c]), 4)})
     sheets["RQ3_vs_baseline"] = pd.DataFrame(rows)
+
+    # first-mention context vs local context, for both tasks
+    rows = []
+    for task, sub in (("explain", ex), ("translate", tr)):
+        for model, g in sub.groupby("model"):
+            piv = g.pivot_table(index="id", columns="condition", values="j_accuracy")
+            if {"context", "first_mention"} <= set(piv.columns):
+                p = piv[["context", "first_mention"]].dropna()
+                rows.append({"task": task, "model": model, "n": len(p),
+                             "local context": round(p["context"].mean(), 2),
+                             "first mention": round(p["first_mention"].mean(), 2),
+                             "diff": round((p["first_mention"] - p["context"]).mean(), 2),
+                             "p (paired permutation)": round(paired_test(p["context"], p["first_mention"]), 4)})
+    sheets["first_vs_context"] = pd.DataFrame(rows)
 
     # T4-T6: breakdowns of translation accuracy
     for col, name in (("category", "by_category"), ("term_transparency", "by_transparency"),
