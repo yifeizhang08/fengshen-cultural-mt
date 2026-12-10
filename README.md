@@ -21,15 +21,15 @@ sent to an external API.
 
 ## Data
 
-The data is included in this **private** repository for the author's own use. The English
-translation may be under copyright: do not make this repository public or share it without first
-removing `data/`.
+The corpus data is **not included** in this repository. The Chinese original is in the public domain;
+the English translation (Gu Zhizhong, *Creation of the Gods*) may be under copyright and is not
+redistributed. The sentence alignment and glossary were compiled by the author and four classmates (2022-2024).
 
 - Chinese original: public domain.
 - English translation: Gu Zhizhong, *Creation of the Gods* (Library of Chinese Classics). It may
   still be under copyright, so it is used only for non-commercial research and is not redistributed.
 - Sentence alignment and glossary (1,130 proper nouns): compiled manually by the author and four
-  classmates during an undergraduate research project (2022).
+  classmates during an undergraduate research project (2022-2024).
 
 ```
 data/
@@ -154,9 +154,6 @@ correction (12 comparisons). RefMatch (14–23%) and chrF++ (≈30) hardly diffe
   are correct whether the model's explanation was wrong (79%) or correct (81%). With the first-mention passage,
   a weak link appears (72% vs 87–89%). Literal translation (≈40%) is the main strategy.
 
-**Limitations**: judge checked by another LLM rather than humans; both context conditions use two sentences
-on each side; explanations include pinyin, which may encourage transliteration; some subgroups are small.
-
 ## Repository structure
 
 ```
@@ -167,5 +164,5 @@ on each side; explanations include pinyin, which may encourage transliteration; 
 ├── cluster/      # Blanca batch scripts and setup notes
 ├── resources/    # auxiliary lists (person_list.txt)
 ├── results/      # aggregated result tables only
-└── data/         # tracked in this private repo; remove before any public release
+└── data/         # not included; see Data
 ```
