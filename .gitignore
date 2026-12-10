@@ -1,0 +1,22 @@
+# NOTE: data/ IS tracked in this repo. Keep the repo PRIVATE:
+# the English translation is copyrighted and must not be redistributed.
+
+# Excel lock / temp files
+~$*
+
+# Local config / API keys
+config.local.*
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
